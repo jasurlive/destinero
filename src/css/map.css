@@ -509,5 +509,5 @@
   .trip-button { bottom: var(--row); }
   .map-buttons { bottom: calc(var(--row) + 44px + 0.6rem); }
   .trip-toast { top: 1rem; bottom: auto; }
-  .embed .trip-toast { top: calc(1rem + 44px + 0.6rem); }
+  .embed .trip-toast { top: calc(1rem + 20px + 0.5rem); }
 }

@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "../css/map.css";
 import Marker from "../map/Markers";
-import Controls from "../map/Controls";
+// import Controls from "../map/Controls";
 import NextDestination from "../map/NextDestination";
 import { DEFAULT_VIEW, type Pin } from "../map/types";
 import { usePlaces, type Place, type PlaceType } from "../hooks/usePlaces";
@@ -90,7 +90,7 @@ const pickStart = (state: MapState, places: Place[]): Start => {
   return DEFAULT_VIEW;
 };
 
-function MapView({ places, embed }: { places: Place[]; embed?: boolean }) {
+function MapView({ places }: { places: Place[]; embed?: boolean }) {
   const { theme } = useTheme();
   const { t } = useLocale();
   useDocumentTitle(t("menu.map"));
@@ -140,7 +140,7 @@ function MapView({ places, embed }: { places: Place[]; embed?: boolean }) {
         <ClickPin onPin={addPin} />
         <AutoOpen start={start} onOpen={setOpenKey} />
         <SearchTo search={state?.search} onPin={addPin} />
-        <Controls addPin={addPin} search={embed} />
+        {/* <Controls addPin={addPin} search={embed} /> */}
         <NextDestination places={shown} startKey={start.open} onArrive={setOpenKey} />
 
         {shown.map((p) => (
