@@ -3,10 +3,12 @@ import { useNavigate } from "react-router";
 import { FiSearch, FiX } from "react-icons/fi";
 import { ImSpinner2 } from "react-icons/im";
 import { geocode } from "../map/geocode";
+import { useLocale } from "../hooks/useLocale";
 
 // floating search bar opened from the navbar: finds a place and shows it on the map
 export default function MenuSearch({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
+  const { t } = useLocale();
   const ref = useRef<HTMLFormElement>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,11 +66,11 @@ export default function MenuSearch({ onClose }: { onClose: () => void }) {
         autoFocus
         value={query}
         onChange={(e) => (setQuery(e.target.value), setNotFound(false))}
-        placeholder={notFound ? "Nothing found, try again" : "Search any place…"}
-        aria-label="Search place"
+        placeholder={t(notFound ? "map.notFound" : "map.searchPlaceholder")}
+        aria-label={t("map.searchLabel")}
         enterKeyHint="search"
       />
-      <button type="button" onClick={onClose} aria-label="Close search">
+      <button type="button" onClick={onClose} aria-label={t("map.closeSearch")}>
         <FiX />
       </button>
     </form>

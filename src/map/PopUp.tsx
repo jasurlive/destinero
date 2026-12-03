@@ -3,20 +3,13 @@ import { FiCopy, FiCheck } from "react-icons/fi";
 import { ImSpinner2 } from "react-icons/im";
 import Flag from "react-flagkit";
 import type { Pin } from "./types";
+import { useLocale } from "../hooks/useLocale";
+import type { MessageKey } from "../locales";
 
-const DYNAMIC_TITLES: Partial<Record<Pin["type"], string>> = {
-  clicked: "Clicked location",
-  searched: "Searched location",
-  live: "You are here",
-};
-
-const LABELS: Record<Pin["type"], string> = {
-  visited: "Visited",
-  planned: "Planned",
-  highlighted: "Highlighted",
-  clicked: "Pinned",
-  searched: "Search",
-  live: "Live",
+const DYNAMIC_TITLES: Partial<Record<Pin["type"], MessageKey>> = {
+  clicked: "popup.clicked",
+  searched: "popup.searched",
+  live: "popup.live",
 };
 
 type Address = { key: string; info: string; country?: string };
@@ -39,7 +32,7 @@ const useAddress = (pin: Pin) => {
           country: a.country_code?.toUpperCase(),
         }),
       )
-      .catch(() => setAddress({ key, info: "Address not found" }));
+      .catch(() => setAddress({ key, info: "" }));
   }, [dynamic, lat, lon, key]);
 
   // ignore a stale address from the previous coords
@@ -48,6 +41,8 @@ const useAddress = (pin: Pin) => {
 
 export default function PopUp({ pin }: { pin: Pin }) {
   const { dynamic, address } = useAddress(pin);
+  const { t } = useLocale();
+  const dynamicTitle = DYNAMIC_TITLES[pin.type];
   const [imageLoaded, setImageLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
   const coords = pin.coords.map((c) => c.toFixed(5)).join(", ");
@@ -61,14 +56,14 @@ export default function PopUp({ pin }: { pin: Pin }) {
 
   return (
     <div className="popup">
-      <span className={`popup-badge badge-${pin.type}`}>{LABELS[pin.type]}</span>
-      <h2 className="popup-title">{dynamic ? DYNAMIC_TITLES[pin.type] : pin.name}</h2>
+      <span className={`popup-badge badge-${pin.type}`}>{t(`type.${pin.type}`)}</span>
+      <h2 className="popup-title">{dynamicTitle ? t(dynamicTitle) : pin.name}</h2>
 
       {dynamic &&
         (address ? (
           <p className="popup-text">
             {address.country && <Flag className="popup-flag" country={address.country} size={20} />}
-            {address.info}
+            {address.info || t("popup.noAddress")}
           </p>
         ) : (
           <ImSpinner2 className="spin popup-spinner" />
@@ -88,7 +83,7 @@ export default function PopUp({ pin }: { pin: Pin }) {
 
       <div className="popup-coords">
         <code>{coords}</code>
-        <button type="button" className={`popup-copy ${copied ? "copied" : ""}`} onClick={copy} title="Copy coordinates">
+        <button type="button" className={`popup-copy ${copied ? "copied" : ""}`} onClick={copy} title={t("popup.copy")}>
           {copied ? <FiCheck /> : <FiCopy />}
         </button>
       </div>

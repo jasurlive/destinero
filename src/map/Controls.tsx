@@ -6,6 +6,7 @@ import { useMap } from "react-leaflet";
 import { useFlyTo } from "../hooks/useFlyTo";
 import { DEFAULT_VIEW, type Pin } from "./types";
 import { geocode } from "./geocode";
+import { useLocale } from "../hooks/useLocale";
 
 type Busy = "search" | "locate" | null;
 
@@ -13,6 +14,7 @@ type Busy = "search" | "locate" | null;
 export default function Controls({ addPin, search: withSearch }: { addPin: (pin: Pin) => void; search?: boolean }) {
   const map = useMap();
   const { flyTo } = useFlyTo();
+  const { t } = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
@@ -49,7 +51,7 @@ export default function Controls({ addPin, search: withSearch }: { addPin: (pin:
       ({ coords: c }) => {
         const coords: [number, number] = [c.latitude, c.longitude];
         flyTo(coords, { zoom: 15, duration: 2 });
-        map.once("moveend", () => addPin({ type: "live", name: "Current location", coords }));
+        map.once("moveend", () => addPin({ type: "live", name: t("map.currentLocation"), coords }));
         setBusy(null);
       },
       () => setBusy(null),
@@ -64,20 +66,21 @@ export default function Controls({ addPin, search: withSearch }: { addPin: (pin:
         <input
           value={query}
           onChange={(e) => (setQuery(e.target.value), setNotFound(false))}
-          placeholder={notFound ? "Nothing found, try again" : "Search any place…"}
-          aria-label="Search place"
+          placeholder={t(notFound ? "map.notFound" : "map.searchPlaceholder")}
+          aria-label={t("map.searchLabel")}
         />
       </form>
       )}
 
       <div className="map-buttons">
-        <button type="button" onClick={locate} title="My location">
+        <button type="button" onClick={locate} title={t("map.locate")} aria-label={t("map.locate")}>
           {busy === "locate" ? <ImSpinner2 className="spin" /> : <FiNavigation />}
         </button>
         <button
           type="button"
           onClick={() => map.flyTo(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom, { duration: 2 })}
-          title="Reset view"
+          title={t("map.reset")}
+          aria-label={t("map.reset")}
         >
           <FiMaximize />
         </button>

@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { THEMES, isTheme, type Theme } from '../lib/themes'
 
+export { isDarkTheme } from '../lib/themes'
+
 // one shared store so the menu toggle and the settings picker stay in sync
 // initial value is set in index.html before paint (no flash)
 const listeners = new Set<() => void>()
@@ -32,6 +34,3 @@ export function useTheme() {
 
   return { theme, setTheme, nextTheme, toggleTheme, themes: THEMES }
 }
-
-// true for themes with a dark color-scheme (dark, charcoal): used for map tiles
-export const isDarkTheme = (theme: Theme) => theme === 'dark' || theme === 'charcoal'

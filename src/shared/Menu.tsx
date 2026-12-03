@@ -1,45 +1,38 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { NavLink } from "react-router";
-import {
-  FiChevronLeft,
-  FiChevronRight,
-  FiMapPin,
-  FiSearch,
-  FiList,
-  FiHelpCircle,
-} from "react-icons/fi";
+import { NavLink, useNavigate } from "react-router";
+import { FiChevronLeft, FiChevronRight, FiMapPin, FiSearch, FiList, FiSettings } from "react-icons/fi";
 import "../css/menu.css";
 import { useTheme } from "../hooks/useTheme";
 import { useShortcuts } from "../hooks/useShortcuts";
+import { useLocale } from "../hooks/useLocale";
 import { THEME_ICONS } from "./ThemeIcons";
 import MenuSearch from "./MenuSearch";
-import { THEME_LABELS } from "../lib/themes";
 
 export type MenuItem = {
   label: string;
   icon: ReactNode;
   href?: string;
   onClick?: () => void;
-  mobile?: boolean;
+  mobile?: boolean; // shown in the phone bar
+  bottom?: boolean; // pinned to the bottom of the sidebar on desktop, keep these last
+  shortcut?: string; // fixed key instead of the next number (Settings is always 0)
   id?: string;
   pressed?: boolean;
 };
 
-export default function Menu({
-  items = [
-    { label: "Map", icon: <FiMapPin />, href: "/", mobile: true },
-    { label: "Places", icon: <FiList />, href: "/places", mobile: true },
-    { label: "Help", icon: <FiHelpCircle />, href: "/help", mobile: true },
-  ],
-}: {
-  items?: MenuItem[];
-}) {
+// page item -> its key: a fixed `shortcut`, else 1..9 counting only pages without one
+const shortcutKeys = (items: MenuItem[]) => {
+  let n = 0;
+  return items.map((item) => (!item.href ? null : (item.shortcut ?? (++n <= 9 ? String(n) : null))));
+};
+
+export default function Menu() {
   const { nextTheme, toggleTheme } = useTheme();
+  const { t } = useLocale();
+  const navigate = useNavigate();
 
   const [searching, setSearching] = useState(false);
   const closeSearch = useCallback(() => setSearching(false), []);
-
-  useShortcuts({ "ctrl+j": toggleTheme, "ctrl+k": () => setSearching(true), "/": () => setSearching(true) });
 
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -58,78 +51,102 @@ export default function Menu({
     });
   };
 
-  const menuItems: MenuItem[] = [
-    // search sits in the middle of the navbar
-    ...items.slice(0, Math.ceil(items.length / 2)),
+  // add a page: an item here + a <Route> in app/App.tsx
+  const items: MenuItem[] = [
+    { label: t("menu.map"), icon: <FiMapPin />, href: "/", mobile: true },
     {
-      label: "Search",
+      label: t("menu.search"),
       icon: <FiSearch />,
       onClick: () => setSearching((v) => !v),
       mobile: true,
       id: "menu-search-button",
       pressed: searching,
     },
-    ...items.slice(Math.ceil(items.length / 2)),
+    { label: t("menu.places"), icon: <FiList />, href: "/places", mobile: true },
     {
       // shows the theme you'll switch to (ctrl+j cycles too)
-      label: `${THEME_LABELS[nextTheme]} theme`,
+      label: t("menu.themeNext", { theme: t(`theme.${nextTheme}`) }),
       icon: THEME_ICONS[nextTheme],
       onClick: toggleTheme,
       mobile: true,
+      bottom: true,
     },
+    { label: t("menu.settings"), icon: <FiSettings />, href: "/settings", mobile: true, bottom: true, shortcut: "0" },
   ];
+
+  // global shortcuts, listed on the Settings page: keep both in sync
+  const keys = shortcutKeys(items);
+  const goTo = Object.fromEntries(
+    items.flatMap((item, i) => (keys[i] && item.href ? [[keys[i], () => navigate(item.href!)]] : [])),
+  );
+  useShortcuts({
+    "ctrl+j": toggleTheme,
+    "ctrl+k": () => setSearching(true),
+    "/": () => setSearching(true),
+    "`": toggleMenu,
+    ...goTo,
+  });
 
   return (
     <>
-    {searching && <MenuSearch onClose={closeSearch} />}
-    <nav className={`menu ${collapsed ? "menu-collapsed" : ""}`}>
-      <button
-        type="button"
-        className="menu-toggle"
-        onClick={toggleMenu}
-        aria-label="Toggle sidebar"
-      >
-        {collapsed ? <FiChevronRight /> : <FiChevronLeft />}
-      </button>
+      {searching && <MenuSearch onClose={closeSearch} />}
+      <nav className={`menu ${collapsed ? "menu-collapsed" : ""}`}>
+        <button
+          type="button"
+          className="menu-toggle"
+          onClick={toggleMenu}
+          aria-label={t("menu.toggle")}
+          title={t("menu.toggle")}
+        >
+          {collapsed ? <FiChevronRight /> : <FiChevronLeft />}
+        </button>
 
-      {menuItems.map((item) => {
-        const className = `menu-item ${
-          item.mobile ? "menu-mobile-visible" : "menu-desktop-only"
-        } ${item.pressed ? "is-pressed" : ""}`;
+        {items.map((item, index) => {
+          const key = keys[index];
+          const className = [
+            "menu-item",
+            item.mobile ? "menu-mobile-visible" : "menu-desktop-only",
+            item.bottom && "menu-bottom",
+            item.pressed && "is-pressed",
+          ]
+            .filter(Boolean)
+            .join(" ");
 
-        const content = (
-          <>
-            <span className="menu-icon">{item.icon}</span>
-            <span className="menu-label">{item.label}</span>
-          </>
-        );
+          const content = (
+            <>
+              <span className="menu-icon">{item.icon}</span>
+              <span className="menu-label">{item.label}</span>
+              {key && <kbd className="menu-key" aria-hidden="true">{key}</kbd>}
+            </>
+          );
 
-        return item.onClick ? (
-          <button
-            key={item.id ?? item.label}
-            id={item.id}
-            type="button"
-            className={className}
-            aria-pressed={item.pressed}
-            onClick={item.onClick}
-            title={item.label}
-          >
-            {content}
-          </button>
-        ) : item.href ? (
-          // NavLink adds .active on the current page; `end` so "/" isn't active everywhere
-          <NavLink
-            key={item.href}
-            to={item.href}
-            end={item.href === "/"}
-            className={className}
-            title={item.label}
-          >
-            {content}
-          </NavLink>
-        ) : null;
-      })}
-    </nav>
+          return item.onClick ? (
+            <button
+              key={item.id ?? index}
+              id={item.id}
+              type="button"
+              className={className}
+              aria-pressed={item.pressed}
+              onClick={item.onClick}
+              title={item.label}
+            >
+              {content}
+            </button>
+          ) : item.href ? (
+            // NavLink adds .active on the current page; `end` so "/" isn't active everywhere
+            <NavLink
+              key={item.href}
+              to={item.href}
+              end={item.href === "/"}
+              className={className}
+              title={key ? `${item.label} (${key})` : item.label}
+              aria-keyshortcuts={key ?? undefined}
+            >
+              {content}
+            </NavLink>
+          ) : null;
+        })}
+      </nav>
     </>
   );
 }
