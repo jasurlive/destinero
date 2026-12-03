@@ -140,7 +140,7 @@ function MapView({ places, embed }: { places: Place[]; embed?: boolean }) {
         <ClickPin onPin={addPin} />
         <AutoOpen start={start} onOpen={setOpenKey} />
         <SearchTo search={state?.search} onPin={addPin} />
-        <Controls addPin={addPin} search={!embed} />
+        <Controls addPin={addPin} search={embed} />
         <NextDestination places={shown} startKey={start.open} onArrive={setOpenKey} />
 
         {shown.map((p) => (

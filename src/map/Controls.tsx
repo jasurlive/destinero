@@ -11,7 +11,7 @@ import { useLocale } from "../hooks/useLocale";
 type Busy = "search" | "locate" | null;
 
 // map buttons (bottom right) + a floating search box when there's no navbar (embed)
-export default function Controls({ addPin, search: withSearch }: { addPin: (pin: Pin) => void; search?: boolean }) {
+export default function Controls({ addPin, search: withSearch=false }: { addPin: (pin: Pin) => void; search?: boolean }) {
   const map = useMap();
   const { flyTo } = useFlyTo();
   const { t } = useLocale();
