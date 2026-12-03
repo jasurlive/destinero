@@ -15,7 +15,7 @@
       try {
         // %VITE_ENABLE_EXTRA_THEMES% is filled in by Vite from .env
         var themes = ['light', 'dark']
-        if ('%VITE_ENABLE_EXTRA_THEMES%' !== 'false') themes.push('linen', 'fjord', 'matte', 'charcoal', 'paper')
+        if ('%VITE_ENABLE_EXTRA_THEMES%' !== 'false') themes.push('linen', 'matte', 'sage', 'hygge', 'spruce', 'fjord')
         var pick = function (t) { return themes.indexOf(t) !== -1 ? t : null }
         document.documentElement.dataset.theme =
           pick(new URLSearchParams(location.search).get('theme')) ||

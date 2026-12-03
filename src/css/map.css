@@ -12,16 +12,10 @@
 
 /* dim the tiles a little in dark mode so markers pop */
 [data-theme='dark'] .leaflet-tile-pane,
-[data-theme='charcoal'] .leaflet-tile-pane {
+[data-theme='hygge'] .leaflet-tile-pane,
+[data-theme='spruce'] .leaflet-tile-pane,
+[data-theme='fjord'] .leaflet-tile-pane {
   filter: brightness(0.9) contrast(1.05);
-}
-
-/* phones: map runs under the floating navbar (no reserved strip), so lift
-   bottom controls above the pill instead */
-@media (max-width: 768px) {
-  .with-menu:has(.map-page) { padding-bottom: 0; }
-  .with-menu .map-buttons { bottom: calc(var(--bar-space) + 0.75rem); }
-  .with-menu .leaflet-bottom { bottom: var(--bar-space); }
 }
 
 /* ---------- markers ---------- */
@@ -313,3 +307,207 @@
 
 .popup-copy:hover { background: var(--accent-soft); }
 .popup-copy.copied { color: var(--live); }
+
+/* ---------- next destination (map/NextDestination.tsx) ---------- */
+
+.trip { display: contents; }
+
+/* accent pill. desktop: left of the round buttons, bottom right. phones: bottom centre,
+   right above the navbar where the thumb already is (see the media query near the top) */
+.trip-button {
+  position: absolute;
+  z-index: 1000;
+  right: calc(1rem + 44px + 0.6rem);
+  bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(320px, calc(100% - 2rem - 44px - 0.6rem));
+  height: 44px;
+  padding: 0 1.1rem 0 0.9rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg-elev);
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 45%, transparent);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+.trip-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trip-button-icon {
+  flex-shrink: 0;
+  font-size: 1.2rem;
+  rotate: 45deg;
+  transition: transform 0.25s;
+}
+
+@media (hover: hover) {
+  .trip-button:not(:disabled):hover {
+    background: var(--accent-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .trip-button:not(:disabled):hover .trip-button-icon { transform: translate(2px, -3px); }
+}
+
+.trip-button:active:not(:disabled) { transform: scale(0.96); }
+.trip-button:focus-visible { outline: 2px solid var(--text-strong); outline-offset: 2px; }
+.trip-button:disabled { cursor: progress; opacity: 0.92; }
+.trip-button.is-flying .trip-button-icon { animation: trip-wobble 0.9s ease-in-out infinite; }
+
+@keyframes trip-wobble {
+  50% { transform: translate(2px, -3px) rotate(-8deg); }
+}
+
+/* flight route: dashed plan, solid trail behind the plane */
+.trip-route {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  opacity: 0.55;
+  animation: trip-dash 1s linear infinite;
+}
+
+.trip-trail {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* routes flown earlier this session */
+.trip-past {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  opacity: 0.4;
+  transition: opacity 1.4s;
+}
+
+.trip-route, .trip-trail { transition: opacity 1.4s; }
+.trip-route.is-fading, .trip-trail.is-fading { opacity: 0; }
+
+@keyframes trip-dash {
+  to { stroke-dashoffset: -11; }
+}
+
+/* plane: --angle and --lift (0 on the ground, 1 at cruise) are set every frame */
+.trip-plane {
+  --angle: 0deg;
+  --lift: 0;
+  background: none;
+  border: 0;
+  pointer-events: none;
+}
+
+.trip-plane span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+}
+
+.trip-glyph {
+  color: var(--accent);
+  filter: drop-shadow(0 0 1.5px var(--bg-elev)) drop-shadow(0 0 1.5px var(--bg-elev));
+  transform: rotate(var(--angle)) scale(calc(1 + 0.45 * var(--lift)));
+}
+
+/* the shadow drifts away from the plane as it climbs */
+.trip-shadow {
+  color: #000;
+  filter: blur(calc(1px + 2px * var(--lift)));
+  opacity: calc(0.35 - 0.15 * var(--lift));
+  transform: translate(calc(3px + 18px * var(--lift)), calc(3px + 18px * var(--lift))) rotate(var(--angle))
+    scale(calc(0.9 - 0.1 * var(--lift)));
+}
+
+.trip-plane.is-landed span { animation: trip-land 0.5s ease-in forwards; }
+
+@keyframes trip-land {
+  to { opacity: 0; scale: 0.4; }
+}
+
+/* arrival card above the button */
+.trip-toast {
+  position: absolute;
+  z-index: 1000;
+  right: calc(1rem + 44px + 0.6rem);
+  bottom: calc(1.5rem + 44px + 0.6rem); /* just above the pill */
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(340px, calc(100% - 2rem - 44px - 0.6rem));
+  padding: 0.7rem 1rem 0.7rem 0.8rem;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  animation: trip-toast-in 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.2), trip-toast-out 0.4s ease-in 4.1s forwards;
+}
+
+.trip-toast b { display: block; color: var(--text-strong); font-size: 0.95rem; line-height: 1.3; }
+.trip-toast small { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.78rem; }
+
+.trip-toast-icon {
+  flex-shrink: 0;
+  padding: 0.4rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@keyframes trip-toast-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+
+@keyframes trip-toast-out {
+  to { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trip-route, .trip-button.is-flying .trip-button-icon, .trip-toast { animation: none; }
+}
+
+/* ---------- phones (last, so it wins over the rules above) ---------- */
+
+/* phones: one bottom row (above the navbar when there is one):
+     pill centred, full width to spare
+     locate / reset stacked on the right, lifted just above the pill so they never touch
+     landing card at the top (the legend is hidden there; below the search bar in embeds) */
+@media (max-width: 768px) {
+  .map-page { --row: 1.5rem; }
+  .with-menu:has(.map-page) { padding-bottom: 0; }
+  .with-menu .map-page { --row: calc(var(--bar-space) + 0.75rem); }
+  .with-menu .leaflet-bottom { bottom: var(--bar-space); }
+
+  .trip-button,
+  .trip-toast {
+    right: auto;
+    left: 50%;
+    translate: -50% 0; /* own property, so transform stays free for hover / press */
+    width: max-content;
+    max-width: calc(100% - 2rem);
+  }
+  .trip-button { bottom: var(--row); }
+  .map-buttons { bottom: calc(var(--row) + 44px + 0.6rem); }
+  .trip-toast { top: 1rem; bottom: auto; }
+  .embed .trip-toast { top: calc(1rem + 44px + 0.6rem); }
+}

@@ -5,19 +5,18 @@ import "leaflet/dist/leaflet.css";
 import "../css/map.css";
 import Marker from "../map/Markers";
 import Controls from "../map/Controls";
+import NextDestination from "../map/NextDestination";
 import { DEFAULT_VIEW, type Pin } from "../map/types";
 import { usePlaces, type Place, type PlaceType } from "../hooks/usePlaces";
 import { useTheme, isDarkTheme } from "../hooks/useTheme";
 import { useFlyTo } from "../hooks/useFlyTo";
+import { useLocale } from "../hooks/useLocale";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 // tiles go through api/tiles.ts so the MapTiler key never reaches the browser
 const tiles = (dark: boolean) => `/api/tiles?dark=${dark ? 1 : 0}&z={z}&x={x}&y={y}&r={r}`;
 
-const LEGEND: { type: PlaceType; label: string }[] = [
-  { type: "visited", label: "Visited" },
-  { type: "planned", label: "Planned" },
-  { type: "highlighted", label: "Highlighted" },
-];
+const LEGEND: PlaceType[] = ["visited", "planned", "highlighted"];
 
 // sent by other pages: "Show on map" (focus) or the navbar search (search)
 type MapState = { focus?: [number, number]; search?: Pin } | null;
@@ -93,6 +92,8 @@ const pickStart = (state: MapState, places: Place[]): Start => {
 
 function MapView({ places, embed }: { places: Place[]; embed?: boolean }) {
   const { theme } = useTheme();
+  const { t } = useLocale();
+  useDocumentTitle(t("menu.map"));
   const location = useLocation();
   const navigate = useNavigate();
   const state = location.state as MapState;
@@ -140,6 +141,7 @@ function MapView({ places, embed }: { places: Place[]; embed?: boolean }) {
         <AutoOpen start={start} onOpen={setOpenKey} />
         <SearchTo search={state?.search} onPin={addPin} />
         <Controls addPin={addPin} search={embed} />
+        <NextDestination places={shown} startKey={start.open} onArrive={setOpenKey} />
 
         {shown.map((p) => (
           <Marker key={`${p.type}-${p.coords.join()}`} pin={p} autoOpen={p.coords.join() === openKey} still />
@@ -151,17 +153,17 @@ function MapView({ places, embed }: { places: Place[]; embed?: boolean }) {
       </MapContainer>
 
       <div className="map-legend">
-        <span className="map-brand">Destinero</span>
-        {LEGEND.map(({ type, label }) => (
+        <span className="map-brand">{t("app.name")}</span>
+        {LEGEND.map((type) => (
           <button
             key={type}
             type="button"
             className={`legend-item badge-${type} ${hidden.includes(type) ? "off" : ""}`}
             onClick={() => toggle(type)}
-            title={`Show / hide ${label.toLowerCase()}`}
+            title={t("map.showHide", { type: t(`type.${type}`).toLowerCase() })}
           >
             <span className="legend-dot" />
-            {label}
+            {t(`type.${type}`)}
             <b>{places.filter((p) => p.type === type).length}</b>
           </button>
         ))}

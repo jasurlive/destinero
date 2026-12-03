@@ -82,7 +82,29 @@
   font-size: 16px;
 }
 
-.menu-collapsed .menu-label {
+/* number shortcut badge (1..9, 0) on the right of each item, desktop + expanded only */
+.menu-key {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 11px ui-monospace, monospace;
+  opacity: 0.8;
+}
+
+.menu-item.active .menu-key {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+
+.menu-collapsed .menu-label,
+.menu-collapsed .menu-key {
   display: none;
 }
 
@@ -111,6 +133,11 @@
   .menu-item {
     position: relative;
     flex-shrink: 0;
+  }
+
+  /* first .menu-bottom item pushes itself and the rest to the bottom */
+  .menu-item:not(.menu-bottom) + .menu-bottom {
+    margin-top: auto;
   }
 
   .menu-item.active {
@@ -166,6 +193,7 @@
   }
 
   .menu-label,
+  .menu-key,
   .menu-toggle {
     display: none;
   }

@@ -11,6 +11,7 @@ export function useShortcuts(shortcuts: Shortcuts) {
     function onKeyDown(e: KeyboardEvent) {
       const el = e.target as HTMLElement
       if (el.isContentEditable || TYPING.includes(el.tagName)) return
+      if (document.querySelector('dialog[open]')) return // a modal is open: keys belong to it
 
       const combo = [
         (e.ctrlKey || e.metaKey) && 'ctrl',

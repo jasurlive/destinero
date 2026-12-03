@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import '../css/reset.css'
 import '../css/theme.css'
 import '../css/page.css'
@@ -6,7 +6,7 @@ import Layout from '../components/Layout'
 import Embed from '../components/Embed'
 import MapPage from '../pages/MapPage'
 import Places from '../pages/Places'
-import Help from '../pages/Help'
+import Settings from '../pages/Settings'
 import NotFound from '../pages/NotFound'
 
 // add a page: create it in src/pages, add a <Route> here and an item in Menu.tsx
@@ -17,7 +17,9 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<MapPage />} />
           <Route path="places" element={<Places />} />
-          <Route path="help" element={<Help />} />
+          <Route path="settings" element={<Settings />} />
+          {/* old address, kept for bookmarks */}
+          <Route path="help" element={<Navigate to="/settings" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 

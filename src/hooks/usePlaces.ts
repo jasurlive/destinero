@@ -45,14 +45,12 @@ const parseCSV = (text: string) => {
 
 const toPlaces = (text: string): Place[] => {
   const [header, ...rows] = parseCSV(text.trim());
-  return rows.map((cells) => {
+  return rows.flatMap((cells): Place[] => {
     const r = Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ""]));
-    return {
-      type: r.type as PlaceType,
-      name: r.name,
-      coords: [Number(r.lat), Number(r.lng)],
-      image: r.image,
-    };
+    const coords: [number, number] = [Number(r.lat), Number(r.lng)];
+    // skip rows with missing / broken coordinates instead of breaking the map
+    if (!r.lat || !r.lng || !coords.every(Number.isFinite)) return [];
+    return [{ type: r.type as PlaceType, name: r.name, coords, image: r.image }];
   });
 };
 
